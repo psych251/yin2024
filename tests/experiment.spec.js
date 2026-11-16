@@ -16,11 +16,11 @@ const { execFileSync } = require("child_process");
 const os = require("os");
 const fs = require("fs");
 const path = require("path");
-const { replyDocId } = require("../scripts/lib/reply");
+const { replyDocId, readBaseId } = require("../scripts/lib/reply");
 
 const EMULATOR = process.env.EMULATOR === "1" || !!process.env.FIRESTORE_EMULATOR_HOST;
 const PROJECT = "demo-psych251";
-const BASE_ID = "yin2024-label-pilot-a";
+const BASE_ID = readBaseId(); // EXPERIMENT.base_id in experiment.js
 const DESCRIBE_ID = BASE_ID + "-describe"; // Part 1
 const RATE_ID = BASE_ID; // Part 2
 const FS = `http://localhost:8080/v1/projects/${PROJECT}/databases/(default)/documents`;

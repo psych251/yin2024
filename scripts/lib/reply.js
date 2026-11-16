@@ -27,6 +27,16 @@ function getApiKey() {
   return process.env.ANTHROPIC_API_KEY || process.env.api_key || null;
 }
 
+// The experiment id the page saves under (EXPERIMENT.base_id in experiment.js), read from the file so the
+// reply generator and the tests can never point at a different id than the page uses (for example after
+// Pilot A -> Pilot B -> final). Part 2 saves under this id, Part 1 under this id + "-describe".
+function readBaseId() {
+  const text = fs.readFileSync(path.join(__dirname, "..", "..", "experiment.js"), "utf8");
+  const m = text.match(/base_id:\s*["']([^"']+)["']/);
+  if (!m) throw new Error("Could not find base_id in experiment.js");
+  return m[1];
+}
+
 function buildPrompt(description, maxWords = REPLY_WORDS) {
   return "A person you otherwise don't know described the following complex situation they have been " +
     "dealing with. Please respond to what they said in a way that makes them feel understood. " +
@@ -79,4 +89,4 @@ function replyDocId(prolificId) {
   return "p-" + crypto.createHash("sha256").update(String(prolificId || "").trim().toLowerCase()).digest("hex");
 }
 
-module.exports = { REPLY_WORDS, DEFAULT_MODEL, SYSTEM, buildPrompt, countWords, generateReply, getApiKey, replyDocId };
+module.exports = { readBaseId, REPLY_WORDS, DEFAULT_MODEL, SYSTEM, buildPrompt, countWords, generateReply, getApiKey, replyDocId };

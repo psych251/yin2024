@@ -26,7 +26,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { REPLY_WORDS, DEFAULT_MODEL, countWords, generateReply, getApiKey, replyDocId } = require("./lib/reply");
+const { readBaseId, REPLY_WORDS, DEFAULT_MODEL, countWords, generateReply, getApiKey, replyDocId } = require("./lib/reply");
 
 function arg(name, fallback) {
   const i = process.argv.indexOf("--" + name);
@@ -34,7 +34,8 @@ function arg(name, fallback) {
 }
 const flag = (name) => process.argv.includes("--" + name);
 
-const rateId = arg("rate", "yin2024-label-pilot-a");
+// Defaults to EXPERIMENT.base_id in experiment.js, so a run can never write replies under a stale id.
+const rateId = arg("rate", readBaseId());
 const describeId = arg("describe", rateId + "-describe");
 const keyPath = arg("key", process.env.GOOGLE_APPLICATION_CREDENTIALS);
 const model = arg("model", DEFAULT_MODEL);

@@ -1,0 +1,15 @@
+{
+  "note": "One Qualtrics survey and one Prolific study; the label is randomised inside the survey. IDs only, no secrets.",
+  "survey": "SV_d0Cu80obbYNC9Vk",
+  "phase2_survey": "SV_0SzmsNIvWqrsCHk",
+  "phase2_survey_note": "psych251-project-yin2024-phase2, a copy of the Phase 1 survey (inactive until activated). The scripts read only \"survey\", so the default build still targets Phase 1; pass --survey SV_0SzmsNIvWqrsCHk to target Phase 2.",
+  "prolific_study": "6ae03ea6acbd61ced8f8dafd",
+  "prolific_study_note": "The study whose completion codes link-prolific.js reads. Change it to the study you actually publish.",
+  "earlier_two_survey_design_unused": {
+    "ai_survey": "SV_3BK16wasCuptZ5k",
+    "human_survey": "SV_1ERK5qyyCZIpV7U",
+    "ai_study": "6ae03e8c3f2080ec051b1f16",
+    "human_study": "6ae03ea6acbd61ced8f8dafd",
+    "groups": ["6ae03df2a921b870fb524be7", "6ae03e20929c6c7d41ab3e39"]
+  }
+}
