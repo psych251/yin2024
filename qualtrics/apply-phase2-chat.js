@@ -49,7 +49,7 @@ const phase2Js = (() => {
 })();
 const E = "${e://Field/";   // Qualtrics piped text
 const phase2Html = `<div style="max-width:720px;margin:0 auto;font-size:16px">
-         <div style="margin:0 0 10px;padding:8px 12px;background:#f3f1ed;border-radius:8px"><span style="font-size:22px">${E}partner_icon}</span> <b>${E}partner_name}</b></div>
+         <div style="margin:0 0 10px;padding:8px 12px;background:#f3f1ed;border-radius:8px"><span style="font-size:22px">${E}partner_icon}</span> <b>${E}partner_name}</b><div style="font-size:13px;color:#555;margin-top:2px">${E}partner_sub}</div></div>
          <div style="margin:8px 0;padding:10px 14px;background:#1e293b;color:#fff;border-radius:14px;margin-left:15%"><div style="font-size:12px;opacity:.8">You said</div><div id="you-text" style="white-space:pre-wrap"></div></div>
          <div id="chat-instructions" style="margin:8px 0;color:#333">${cfg.INSTRUCTION_PHASE2}</div>
          <div id="chat-status" style="margin:8px 0;color:#555;font-style:italic">${E}connecting_text}</div>
