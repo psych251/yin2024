@@ -98,7 +98,7 @@ original_measures <- tribble(
 ## Project links
 
 - **Original paper:** Yin, Y., Jia, N., & Wakslak, C. J. (2024). AI can help people feel heard, but an AI label diminishes this impact. *Proceedings of the National Academy of Sciences, 121*(14), e2319112121. <https://doi.org/10.1073/pnas.2319112121>
-- **Preregistration:** [OSF registration for Phase 1](https://osf.io/wgecp) *(registered 2026-11-05, before final data collection)* and ** [OSF registration for Phase 2](https://osf.io/a5bdr) *(registered 2026-11-30, before final data collection)*
+- **Preregistration:** [OSF registration for Phase 1](https://osf.io/wgecp) *(registered 2026-11-05, before final data collection)* and [OSF registration for Phase 2](https://osf.io/a5bdr) *(registered 2026-11-30, before final data collection)*
 - **Live experiment:** [Qualtrics survey for Phase 1](https://stanforduniversity.qualtrics.com/jfe/form/SV_d0Cu80obbYNC9Vk) and [Qualtrics survey for Phase 2](https://stanforduniversity.qualtrics.com/jfe/form/SV_0SzmsNIvWqrsCHk) (take the study exactly as participants did)
 - **Repository:** <https://github.com/psych251/yin2024> (experiment code, data, and this report)
 :::
@@ -568,7 +568,7 @@ Before data collection, I preregistered a target of 146 participants for the fin
 
 
 ### Data preparation
-Before the main data collection, we conducted four pilot sessions, with participants randomly assigned to either the human-labeled condition (n = 3) or the AI-labeled condition (n = 3). 
+Before the main data collection, we conducted a pilot session, with participants randomly assigned to either the human-labeled condition (n = 3) or the AI-labeled condition (n = 3). 
 
 Following preregistration, the analyses below include data from 154 Phase 1 participants who met the inclusion criteria and did not encounter an API error during the study.
 
@@ -1033,6 +1033,80 @@ tibble(
 ```
 
 ```{r}
+#| label: phase2-funnel
+#| eval: !expr have_phase2
+# Participants at each step of Phase 2, by label (same steps as Phase 1's funnel), and the time the survey took.
+bind_rows(
+  phase2$participants |> mutate(step = "Started"),
+  phase2$complete     |> mutate(step = "Completed"),
+  phase2$keep         |> mutate(step = "Passed exclusion criteria")
+) |>
+  mutate(step = factor(step, levels = c("Started", "Completed", "Passed exclusion criteria")),
+         condition = coalesce(condition, "not assigned")) |>
+  count(step, condition, .drop = FALSE) |>
+  pivot_wider(names_from = condition, values_from = n, values_fill = 0) |>
+  mutate(Total = rowSums(across(-step))) |>
+  rename(Step = step) |>
+  knitr::kable(caption = "Phase 2: participants at each step, by label condition.")
+
+mins2 <- as.numeric(phase2$complete[["Duration (in seconds)"]]) / 60
+tibble(Completers = length(mins2), `Median minutes` = round(median(mins2), 1),
+       `25th-75th percentile` = sprintf("%.1f to %.1f", quantile(mins2, .25), quantile(mins2, .75))) |>
+  knitr::kable(caption = "Phase 2: time from start to finish of the survey (completers). Includes time left idle, so the median is the better summary.")
+```
+
+```{r}
+#| label: phase2-descriptives
+#| eval: !expr have_phase2
+# Descriptives for the four outcomes (1-7) by label in Phase 2, with Phase 1 beside it when available:
+# n, mean and SD of the analysed participants.
+desc_tab <- function(d, phase) {
+  measure_summaries(d) |>
+    mutate(Phase = phase, Outcome = measure_labels[measure],
+           Label = c(ai = "AI label", human = "Human label")[condition]) |>
+    select(Phase, Outcome, Label, n, Mean = mean, SD = sd)
+}
+bind_rows(if (have_data) desc_tab(phase1, "Phase 1"), desc_tab(phase2, "Phase 2")) |>
+  mutate(Outcome = factor(Outcome, levels = measure_labels), Label = factor(Label, levels = c("AI label", "Human label")),
+         across(c(Mean, SD), ~ round(.x, 2))) |>
+  arrange(Outcome, Phase, Label) |>
+  knitr::kable(caption = "Descriptives: n, mean and SD of each outcome (1-7) by label, analysed participants, Phase 1 and Phase 2.")
+```
+
+```{r}
+#| label: phase2-demographics
+#| eval: !expr have_phase2
+#| results: asis
+# Age, gender and race / ethnicity of the analysed Phase 2 sample, with Phase 1 beside it. Qualtrics stores a multiple-choice
+# answer as the number of the choice, in the order the choices were listed (qualtrics/build-survey.js, Demographics block).
+gender_lv <- c("Woman", "Man", "Non-binary", "Other", "Prefer not to say")
+race_lv   <- c("White", "Black", "Asian", "Hispanic", "Native American", "Mixed race", "Other", "Prefer not to say")
+demo_of <- function(d) {
+  k <- d$keep
+  for (col in c("age", "gender", "race")) if (!col %in% names(k)) k[[col]] <- NA
+  tibble(age = ifelse(between(as.numeric(k$age), 18, 120), as.numeric(k$age), NA_real_),
+         gender = gender_lv[as.integer(k$gender)], race = race_lv[as.integer(k$race)])
+}
+d2 <- demo_of(phase2); d1 <- if (have_data) demo_of(phase1)
+show_table <- function(k) { cat(k, sep = "\n"); cat("\n\n") }
+bind_rows(if (have_data) summarise(d1, Phase = "Phase 1", N = n(), `Mean age` = mean(age, na.rm = TRUE), `SD age` = sd(age, na.rm = TRUE), `Age not given` = sum(is.na(age))),
+          summarise(d2, Phase = "Phase 2", N = n(), `Mean age` = mean(age, na.rm = TRUE), `SD age` = sd(age, na.rm = TRUE), `Age not given` = sum(is.na(age)))) |>
+  mutate(across(c(`Mean age`, `SD age`), ~ round(.x, 2))) |>
+  knitr::kable(caption = "Age of the analysed sample, Phase 1 and Phase 2.") |> show_table()
+share_tab <- function(v1, v2, levels, label) {
+  f <- function(v) { v <- ifelse(is.na(v), "Not answered", v); tibble(category = v) |> count(category) }
+  full_join(if (!is.null(v1)) f(v1) |> rename(p1 = n), f(v2) |> rename(p2 = n), by = "category") |>
+    mutate(across(c(p1, p2), ~ replace_na(.x, 0)),
+           category = factor(category, levels = c(levels, "Not answered"))) |> arrange(category) |>
+    mutate(`Phase 1` = sprintf("%d (%.1f%%)", p1, 100 * p1 / sum(p1)), `Phase 2` = sprintf("%d (%.1f%%)", p2, 100 * p2 / sum(p2))) |>
+    select(category, `Phase 1`, `Phase 2`) |>
+    knitr::kable(col.names = c(label, "Phase 1", "Phase 2"), caption = paste0(label, " of the analysed samples, n (%).")) |> show_table()
+}
+share_tab(d1$gender, d2$gender, gender_lv, "Gender")
+share_tab(d1$race, d2$race, race_lv, "Race / ethnicity")
+```
+
+```{r}
 #| label: phase2-vs-phase1
 #| eval: !expr have_phase2 && have_data
 # Exploratory: is the label effect different in Phase 2 than in Phase 1? Difference between the two phases' effects
@@ -1188,20 +1262,20 @@ p2d |>
   knitr::kable(caption = "Phase 2 data-quality checks (completers).")
 ```
 
-There are 164 participants in Phase 2, and all of them completed the survey and met the analysis criteria, with 86 participants in the AI-label condition and 78 participants in the human-label condition. Firstly, as shown in @fig-phase2, participants in the AI-label condition reported feeling less heard (M = 4.63, SD = 1.74) than those in the human-label condition (M = 5.40, SD = 1.42). The estimated label effect was larger in Phase 2 (-0.77 points) than in Phase 1 (-0.44 points) or in the original study (-0.71 points). However, based on an exploratory comparison between Phase 2 and Phase 1, there is no significant difference between Phase 1 and Phase 2 (difference in effects = -0.33 points, 95% CI [-0.90, 0.24], p = 0.26).
+There are 164 participants in Phase 2, and all of them completed the survey and met the analysis criteria, with 86 participants in the AI-label condition and 78 participants in the human-label condition. Among the Phase 2 participants, the mean age was 39.34 years (SD = 13.74), and the median survey completion time was 12.6 minutes. Firstly, as shown in @fig-phase2, participants in the AI-label condition reported feeling less heard (M = 4.63, SD = 1.74) than those in the human-label condition (M = 5.40, SD = 1.42). The estimated label effect was larger in Phase 2 (-0.77 points) than in Phase 1 (-0.44 points) or in the original study (-0.71 points). However, based on an exploratory comparison between Phase 2 and Phase 1, there is no significant difference between Phase 1 and Phase 2 (difference in effects = -0.33 points, 95% CI [-0.90, 0.24], p = 0.26).
 
-In the human-label condition, the average suspicion score that participants assigned to the response is AI wrote was 5.28 in Phase 1 and 5.36 in Phase 2, which increased 0.08 points (95% CI [-0.51, 0.67], p = 0.79). As shown in @fig-phase2-suspicion-distribution, the most common rating was 7, which means most people don't believe the response is written by a human at all for both phases. In the exploratory analysis, 71.8% of participants in the human-label condition rated their suspicion that AI wrote the reply between 5 and 7 in Phase 2, compared with 68.0% in Phase 1.
+In the human-label condition, the average suspicion score that participants assigned to the response being AI-written was 5.28 in Phase 1 and 5.36 in Phase 2, which increased by 0.08 points (95% CI [-0.51, 0.67], p = 0.79). As shown in @fig-phase2-suspicion-distribution, the most common rating was 7, which means a lot of participants don't believe the response is written by a human at all for both phases. In the exploratory analysis, 71.8% of participants in the human-label condition rated their suspicion that AI wrote the reply between 5 and 7 in Phase 2, compared with 68.0% in Phase 1.
 
 In addition, participants in the AI-label condition also rated the reply as less accurate (-0.70 points, p = 0.007), felt less understood by the responder (-0.65 points, p = 0.008), and reported less connection to the responder (-0.81 points, p = 0.006).
 
 
 ## Discussion
 
-Similar to Phase 1, Phase 2 also reproduced the AI labeling effect in the original paper. Participants felt less heard when the AI-generated replies were labeled as coming from AI than when they were labeled as coming from a human. The Phase 2 estimated effect was close to the original study's and larger than Phase 1's. However, the Phase 2 estimate was less precise, with its 95% confidence interval spanned about 0.98 points, compared with 0.62 in Phase 1 as scores varied more within both label conditions. 
+Similar to Phase 1, Phase 2 also reproduced the AI labeling effect in the original paper. Participants felt less heard when the AI-generated replies were labeled as coming from AI than when they were labeled as coming from a human. The Phase 2 estimated effect was close to the original study's and larger than Phase 1's, but the difference is not significant. However, the Phase 2 estimate was less precise, with its 95% confidence interval spanning about 0.98 points, compared with 0.62 in Phase 1 as scores varied more within both label conditions. One possible explanation for the greater spread in Feeling Heard scores is that the more conversational wording, greater variety of response strategies, and additional exchanges may have led to more variation in how well the AI responded to each participant.
 
-Phase 2 was designed with more conversational prompts and multiple-turn interactions to make the human label more believable. However, based on the results, participants remained highly suspicious that the label was written by AI. We do find that the participants who expressed more doubt in the human-label condition also tended to feel less heard. 
+I expected that more conversational prompts and multiple-turn interactions could make the human label more believable. However, based on the results, participants remained highly suspicious that the label was written by AI. We do find that the participants who expressed more doubt in the human-label condition also tended to feel less heard. 
 
-Taken together, the two phases show that the AI-label effect on feeling heard appeared consistently, and future replication and extension could keep improving on how to make the interaction more human-like.
+Taken together, the two phases show that the AI-label effect on feeling heard appeared consistently no matter whether the interaction is a single reply or a multi-turn conversation. To further improve, future replication could explore making the human label more believable and whether this could further strengthen this effect.
 
 
 # Data and code availability
